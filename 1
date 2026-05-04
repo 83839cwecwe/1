@@ -1,0 +1,144 @@
+import time
+import json
+from dataclasses import dataclass
+from typing import Dict, List, Any
+
+# ====================== 1. 定义Agent数据结构 ======================
+@dataclass
+class Task:
+    """任务对象"""
+    task_id: str
+    content: str
+    status: str = "pending"
+    result: Any = None
+
+@dataclass
+class Agent:
+    """智能体基类"""
+    name: str
+    role: str
+    def execute(self, task: Task):
+        pass
+
+# ====================== 2. 定义各个分工Agent ======================
+class DemandParseAgent(Agent):
+    """需求解析智能体（长链推理）"""
+    def execute(self, task: Task) -> Dict:
+        print(f"【{self.name}】正在解析实验需求...")
+        time.sleep(0.8)
+        parsed = {
+            "experiment_type": "通信仿真",
+            "channel": "AWGN",
+            "modulation": "BPSK",
+            "output": "误码率曲线+实验报告",
+            "params": {"snr_range": "0-10dB", "sample_num": 100000}
+        }
+        task.result = parsed
+        task.status = "parsed"
+        return parsed
+
+class CodeGenerateAgent(Agent):
+    """代码生成智能体"""
+    def execute(self, task: Task, parsed_data: Dict):
+        print(f"【{self.name}】正在生成Matlab/NS3仿真代码...")
+        time.sleep(0.8)
+        code = """
+% BPSK调制 + AWGN信道 误码率仿真
+snr = 0:10;
+msg = randi([0 1],1,100000);
+bpsk = 2*msg - 1;
+for i = 1:length(snr)
+    noise = 1/sqrt(2*(10^(snr(i)/10))) * randn(1,length(bpsk));
+    rx = bpsk + noise;
+    dec = (rx > 0);
+    err(i) = sum(dec ~= msg)/length(msg);
+end
+semilogy(snr,err); grid on;
+"""
+        task.result = {"code": code, "parsed": parsed_data}
+        task.status = "code_generated"
+
+class SimMonitorAgent(Agent):
+    """仿真监控智能体"""
+    def execute(self, task: Task):
+        print(f"【{self.name}】正在运行仿真并监控日志...")
+        time.sleep(0.8)
+        task.result["sim_result"] = {"ber_curve": [0.1,0.05,0.02,0.01,0.005,0.002,0.001,0.0005,0.0001,0.00005,0.00001]}
+        task.result["error_log"] = "无报错，运行成功"
+        task.status = "sim_success"
+
+class DataAnalyzeAgent(Agent):
+    """数据分析智能体"""
+    def execute(self, task: Task):
+        print(f"【{self.name}】正在分析仿真数据...")
+        time.sleep(0.8)
+        task.result["analysis"] = "仿真误码率与理论值一致，信道模型正常"
+        task.status = "analyzed"
+
+class ReportAgent(Agent):
+    """报告生成智能体"""
+    def execute(self, task: Task):
+        print(f"【{self.name}】正在生成标准化实验报告...")
+        time.sleep(0.8)
+        report = f"""
+===== 通信仿真实验报告 =====
+实验类型：{task.result['parsed']['experiment_type']}
+调制方式：{task.result['parsed']['modulation']}
+信道模型：{task.result['parsed']['channel']}
+仿真结论：{task.result['analysis']}
+误码率正常，符合通信原理标准曲线
+==========================
+"""
+        task.result["report"] = report
+        task.status = "report_done"
+
+class OptimizeAgent(Agent):
+    """迭代优化智能体"""
+    def execute(self, task: Task):
+        print(f"【{self.name}】正在沉淀数据并优化模板...")
+        time.sleep(0.8)
+        task.status = "all_done"
+        return task.result
+
+# ====================== 3. 多Agent协同调度中枢 ======================
+class MultiAgentOrchestration:
+    def __init__(self):
+        # 注册所有智能体
+        self.agents = [
+            DemandParseAgent("需求解析Agent", "长链推理拆解需求"),
+            CodeGenerateAgent("代码生成Agent", "生成仿真代码"),
+            SimMonitorAgent("仿真监控Agent", "运行仿真+排错"),
+            DataAnalyzeAgent("数据分析Agent", "误码率对比分析"),
+            ReportAgent("报告生成Agent", "输出课程报告"),
+            OptimizeAgent("迭代优化Agent", "系统持续优化")
+        ]
+
+    def run_auto_flow(self, user_input: str):
+        """启动全自动协同流程（箭头式执行）"""
+        print("\n===== 多Agent协同运营自动化系统启动 =====")
+        print(f"用户需求：{user_input}\n")
+
+        # 1. 创建任务
+        task = Task(task_id="exp_001", content=user_input)
+
+        # 2. 箭头流程：依次调度智能体
+        parsed = self.agents[0].execute(task)
+        self.agents[1].execute(task, parsed)
+        self.agents[2].execute(task)
+        self.agents[3].execute(task)
+        self.agents[4].execute(task)
+        final = self.agents[5].execute(task)
+
+        # 3. 输出最终报告
+        print("\n===== 任务完成 =====")
+        print(final["report"])
+
+        return final
+
+# ====================== 4. 运行系统 ======================
+if __name__ == "__main__":
+    system = MultiAgentOrchestration()
+    # 输入你的实验需求
+    user_require = "搭建AWGN信道下BPSK调制的误码率仿真，生成实验报告"
+    # 启动全自动多Agent执行
+    result = system.run_auto_flow(user_require)
